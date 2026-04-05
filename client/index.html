@@ -236,9 +236,7 @@
   </div>
 
   <script>
-    const WS_SERVER = window.location.hostname === 'localhost'
-      ? 'ws://localhost:2567'
-      : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:2567`;
+    const WS_SERVER = "wss://maretagame-server.onrender.com";
 
     const client = new Colyseus.Client(WS_SERVER);
     let room = null;
