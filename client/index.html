@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaretaGame</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/colyseus.js@^0.15.0/dist/colyseus.js"></script>
+  <style>
+    :root {
+      --bg: #0f0b0a;
+      --bg-soft: #181211;
+      --panel: rgba(26, 18, 16, 0.92);
+      --panel-2: rgba(38, 27, 24, 0.92);
+      --gold: #ddb56a;
+      --gold-2: #f1d394;
+      --text: #f4eee7;
+      --muted: #bcae9d;
+      --danger: #c35d4b;
+      --good: #78b27b;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --border: rgba(221,181,106,.28);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(221,181,106,.12), transparent 30%),
+        linear-gradient(180deg, #120d0c, #090707 70%);
+      min-height: 100vh;
+    }
+    h1,h2,h3 { font-family: Cinzel, serif; margin: 0; }
+    .hidden { display: none !important; }
+    .app { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .hero {
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+      margin-bottom: 20px;
+      background:
+        linear-gradient(135deg, rgba(221,181,106,.12), rgba(221,181,106,.03)),
+        var(--panel);
+    }
+    .subtitle { color: var(--muted); max-width: 70ch; }
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    .sidebar, .main { padding: 20px; }
+    .stack { display: grid; gap: 14px; }
+    label { font-size: 14px; color: var(--muted); display:block; margin-bottom: 7px; }
+    input, button, select {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font: inherit;
+    }
+    input {
+      background: #241917;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.07);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    .btn-gold {
+      background: linear-gradient(180deg, var(--gold-2), var(--gold));
+      color: #22160c;
+    }
+    .btn-dark {
+      background: #2a1e1b;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .small { font-size: 13px; color: var(--muted); }
+    .pill {
+      display:inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(221,181,106,.1);
+      color: var(--gold-2);
+      font-size: 12px;
+      border: 1px solid rgba(221,181,106,.25);
+    }
+    .board {
+      display:grid;
+      grid-template-columns: repeat(7, minmax(48px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .tile {
+      min-height: 82px;
+      border-radius: 18px;
+      padding: 8px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: linear-gradient(180deg, #231715, #1a1110);
+      position: relative;
+      overflow: hidden;
+    }
+    .tile.special-points { box-shadow: inset 0 0 0 1px rgba(120,178,123,.25); }
+    .tile.special-shop { box-shadow: inset 0 0 0 1px rgba(221,181,106,.25); }
+    .tile.special-trap { box-shadow: inset 0 0 0 1px rgba(195,93,75,.25); }
+    .tile.special-boost { box-shadow: inset 0 0 0 1px rgba(116,164,222,.25); }
+    .tile.special-event { box-shadow: inset 0 0 0 1px rgba(180,115,222,.25); }
+    .tile.special-start { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+    .tile-num { font-size: 12px; color: var(--muted); }
+    .tile-name { font-size: 13px; font-weight: 700; margin-top: 5px; }
+    .tile-type { font-size: 11px; color: var(--gold-2); margin-top: 4px; }
+    .players-dot {
+      position:absolute;
+      right:8px; bottom:8px;
+      display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;
+      max-width:50px;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 999px; border: 2px solid rgba(255,255,255,.5); }
+    .players-list, .shop-list, .log-list {
+      display:grid; gap:10px;
+    }
+    .player-card, .shop-card, .log-item {
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .player-top, .shop-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+    .stats { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .stat { background:#211715; padding:7px 10px; border-radius:999px; font-size:12px; color:var(--muted); }
+    .header-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .status { padding: 12px; border-radius: 16px; background: rgba(221,181,106,.08); border:1px solid rgba(221,181,106,.2); }
+    .controls { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:14px; }
+    .winner {
+      padding: 20px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(221,181,106,.18), rgba(221,181,106,.06));
+      border: 1px solid rgba(221,181,106,.25);
+      margin-top: 14px;
+    }
+    .topbar { display:flex; flex-wrap:wrap; gap:10px; margin: 16px 0; }
+    .topbar .pill { background:#211715; }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .controls { grid-template-columns: 1fr; }
+      .board { grid-template-columns: repeat(5, minmax(48px,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero card">
+      <span class="pill">MaretaGame · MVP Online</span>
+      <h1>MaretaGame</h1>
+      <p class="subtitle">Tablero premium oscuro con esencia canaria: salas públicas o privadas, partidas rápidas de 2 a 4 jugadores, mejoras, puntos y riesgo constante entre volcanes, maretas y malpaíses.</p>
+    </section>
+
+    <section id="setup" class="layout">
+      <div class="sidebar card stack">
+        <div>
+          <label>Tu nombre</label>
+          <input id="playerName" maxlength="16" placeholder="Ej. Roberto" />
+        </div>
+        <div>
+          <label>Tipo de acceso</label>
+          <select id="joinType">
+            <option value="public">Sala pública</option>
+            <option value="private">Sala privada</option>
+          </select>
+        </div>
+        <div id="roomCodeWrap" class="hidden">
+          <label>Código de sala</label>
+          <input id="roomCode" maxlength="8" placeholder="Ej. MAREA123" />
+        </div>
+        <button id="createBtn" class="btn-gold">Crear sala</button>
+        <button id="joinBtn" class="btn-dark">Entrar a sala</button>
+        <div class="small">Versión 1: nombre temporal, sin chat, 2 a 4 jugadores, derrota automática al desconectar.</div>
+      </div>
+      <div class="main card stack">
+        <h2>Cómo se juega</h2>
+        <div class="players-list">
+          <div class="player-card">Tira el dado, avanza por el tablero cuadrado y resuelve la casilla en la que caigas.</div>
+          <div class="player-card">Compra mejoras en tienda, roba puntos, esquiva trampas y busca terminar con más puntuación en 5 minutos.</div>
+          <div class="player-card">Si un jugador se desconecta durante la partida, queda eliminado automáticamente.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game" class="hidden layout">
+      <div class="sidebar card stack">
+        <div class="header-row">
+          <h2>Sala</h2>
+          <span id="roomBadge" class="pill">---</span>
+        </div>
+        <div class="status" id="statusText">Esperando conexión...</div>
+        <div class="topbar">
+          <span class="pill" id="phaseBadge">Lobby</span>
+          <span class="pill" id="timerBadge">300s</span>
+          <span class="pill" id="turnBadge">Turno: -</span>
+        </div>
+        <div class="controls">
+          <button id="startBtn" class="btn-gold">Empezar partida</button>
+          <button id="rollBtn" class="btn-dark">Tirar dado</button>
+          <button id="endTurnBtn" class="btn-dark">Terminar turno</button>
+        </div>
+        <h3>Mejoras</h3>
+        <div id="shopList" class="shop-list"></div>
+        <h3>Jugadores</h3>
+        <div id="playersList" class="players-list"></div>
+      </div>
+      <div class="main card stack">
+        <div class="header-row">
+          <h2>Islas de la Mareta</h2>
+          <span class="small">Tablero cuadrado canario premium</span>
+        </div>
+        <div id="board" class="board"></div>
+        <div id="winnerBox" class="winner hidden"></div>
+        <h3>Registro</h3>
+        <div id="logList" class="log-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const WS_SERVER = window.location.hostname === 'localhost'
+      ? 'ws://localhost:2567'
+      : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:2567`;
+
+    const client = new Colyseus.Client(WS_SERVER);
+    let room = null;
+    let mySessionId = null;
+    let hasRolled = false;
+
+    const setupEl = document.getElementById('setup');
+    const gameEl = document.getElementById('game');
+    const playerNameEl = document.getElementById('playerName');
+    const joinTypeEl = document.getElementById('joinType');
+    const roomCodeWrapEl = document.getElementById('roomCodeWrap');
+    const roomCodeEl = document.getElementById('roomCode');
+    const createBtn = document.getElementById('createBtn');
+    const joinBtn = document.getElementById('joinBtn');
+    const roomBadge = document.getElementById('roomBadge');
+    const statusText = document.getElementById('statusText');
+    const phaseBadge = document.getElementById('phaseBadge');
+    const timerBadge = document.getElementById('timerBadge');
+    const turnBadge = document.getElementById('turnBadge');
+    const startBtn = document.getElementById('startBtn');
+    const rollBtn = document.getElementById('rollBtn');
+    const endTurnBtn = document.getElementById('endTurnBtn');
+    const playersList = document.getElementById('playersList');
+    const boardEl = document.getElementById('board');
+    const shopList = document.getElementById('shopList');
+    const logList = document.getElementById('logList');
+    const winnerBox = document.getElementById('winnerBox');
+
+    const UPGRADE_LABELS = {
+      doubleDice: { name: 'Doble Impulso', cost: 3, desc: 'Una vez, +2 al dado.' },
+      shield: { name: 'Escudo de Lava', cost: 3, desc: 'Bloquea una trampa.' },
+      pointBoost: { name: 'Brisa Dorada', cost: 4, desc: 'Duplica la próxima casilla de puntos.' },
+      steal: { name: 'Hurto Atlante', cost: 4, desc: 'Roba 60 puntos al líder.' },
+      coinBoost: { name: 'Marea Rica', cost: 2, desc: '+1 moneda al pasar meta.' }
+    };
+
+    joinTypeEl.addEventListener('change', () => {
+      roomCodeWrapEl.classList.toggle('hidden', joinTypeEl.value === 'public');
+    });
+
+    function safeName() {
+      return (playerNameEl.value || '').trim().slice(0, 16) || 'Jugador';
+    }
+
+    async function createRoom() {
+      try {
+        room = await client.create('mareta_room', {
+          name: safeName(),
+          visibility: joinTypeEl.value,
+          roomCode: joinTypeEl.value === 'private' ? roomCodeEl.value.trim().toUpperCase() : ''
+        });
+        bindRoom();
+      } catch (err) {
+        alert('No se pudo crear la sala: ' + err.message);
+      }
+    }
+
+    async function joinRoom() {
+      try {
+        if (joinTypeEl.value === 'private') {
+          room = await client.joinById(roomCodeEl.value.trim().toUpperCase(), { name: safeName() });
+        } else {
+          room = await client.joinOrCreate('mareta_room', { name: safeName(), visibility: 'public' });
+        }
+        bindRoom();
+      } catch (err) {
+        alert('No se pudo entrar: ' + err.message + '\nSi la sala privada no existe, créala primero.');
+      }
+    }
+
+    createBtn.addEventListener('click', createRoom);
+    joinBtn.addEventListener('click', joinRoom);
+    startBtn.addEventListener('click', () => room?.send('startGame'));
+    rollBtn.addEventListener('click', () => room?.send('rollDice'));
+    endTurnBtn.addEventListener('click', () => room?.send('endTurn'));
+
+    function bindRoom() {
+      mySessionId = room.sessionId;
+      setupEl.classList.add('hidden');
+      gameEl.classList.remove('hidden');
+      roomBadge.textContent = room.id;
+      statusText.textContent = 'Conectado a la sala.';
+
+      room.onStateChange((state) => renderState(state));
+      room.onMessage('toast', (msg) => statusText.textContent = msg);
+      room.onLeave((code) => {
+        statusText.textContent = 'Conexión cerrada. Código: ' + code;
+      });
+    }
+
+    function boardIndicesSquare(size) {
+      const edge = size / 4 + 1;
+      const coords = [];
+      for (let c = 0; c < edge; c++) coords.push([0, c]);
+      for (let r = 1; r < edge; r++) coords.push([r, edge - 1]);
+      for (let c = edge - 2; c >= 0; c--) coords.push([edge - 1, c]);
+      for (let r = edge - 2; r > 0; r--) coords.push([r, 0]);
+      return coords;
+    }
+
+    function renderBoard(board, players) {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = 'repeat(7, minmax(48px, 1fr))';
+      const grid = Array.from({ length: 49 }, () => null);
+      const coords = boardIndicesSquare(24);
+      board.forEach((tile, index) => {
+        const [r, c] = coords[index];
+        grid[r * 7 + c] = { tile, index };
+      });
+      const occupancy = {};
+      players.forEach((p) => {
+        if (!occupancy[p.position]) occupancy[p.position] = [];
+        occupancy[p.position].push(p.color);
+      });
+      grid.forEach((entry, i) => {
+        const cell = document.createElement('div');
+        if (!entry) {
+          cell.className = 'tile';
+          cell.style.visibility = 'hidden';
+        } else {
+          const { tile, index } = entry;
+          cell.className = `tile special-${tile.type}`;
+          cell.innerHTML = `
+            <div class="tile-num">#${index + 1}</div>
+            <div class="tile-name">${tile.name}</div>
+            <div class="tile-type">${tile.label}</div>
+            <div class="players-dot">${(occupancy[index] || []).map(color => `<span class="dot" style="background:${color}"></span>`).join('')}</div>
+          `;
+        }
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function renderPlayers(players, state) {
+      playersList.innerHTML = '';
+      players.forEach(player => {
+        const isMe = player.sessionId === mySessionId;
+        const div = document.createElement('div');
+        div.className = 'player-card';
+        div.innerHTML = `
+          <div class="player-top">
+            <strong>${player.name}${isMe ? ' · Tú' : ''}</strong>
+            <span class="pill" style="background:${player.color}22;color:${player.color};border-color:${player.color}55">${player.connected ? 'Online' : 'Fuera'}</span>
+          </div>
+          <div class="stats">
+            <span class="stat">Puntos: ${player.points}</span>
+            <span class="stat">Monedas: ${player.coins}</span>
+            <span class="stat">Pos: ${player.position + 1}</span>
+            <span class="stat">Mejoras: ${player.inventory.join(', ') || 'Ninguna'}</span>
+          </div>
+        `;
+        playersList.appendChild(div);
+      });
+      const current = players.find(p => p.sessionId === state.currentTurn);
+      turnBadge.textContent = 'Turno: ' + (current ? current.name : '-');
+    }
+
+    function renderShop(me) {
+      shopList.innerHTML = '';
+      Object.entries(UPGRADE_LABELS).forEach(([key, info]) => {
+        const div = document.createElement('div');
+        div.className = 'shop-card';
+        const disabled = !me || me.coins < info.cost;
+        div.innerHTML = `
+          <div class="shop-top">
+            <strong>${info.name}</strong>
+            <span class="pill">${info.cost} monedas</span>
+          </div>
+          <div class="small">${info.desc}</div>
+          <button class="${disabled ? 'btn-dark' : 'btn-gold'}" ${disabled ? 'disabled' : ''} style="margin-top:10px">Comprar</button>
+        `;
+        div.querySelector('button').addEventListener('click', () => room?.send('buyUpgrade', { upgrade: key }));
+        shopList.appendChild(div);
+      });
+    }
+
+    function renderLog(logs) {
+      logList.innerHTML = '';
+      [...logs].slice(-8).reverse().forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        div.textContent = item;
+        logList.appendChild(div);
+      });
+    }
+
+    function renderWinner(state, players) {
+      if (state.phase !== 'finished') {
+        winnerBox.classList.add('hidden');
+        winnerBox.innerHTML = '';
+        return;
+      }
+      const sorted = [...players].sort((a,b) => b.points - a.points);
+      const winner = sorted[0];
+      winnerBox.classList.remove('hidden');
+      winnerBox.innerHTML = `
+        <h2>Ganador: ${winner?.name || '---'}</h2>
+        <p>La partida terminó. Ranking final: ${sorted.map((p, i) => `${i+1}. ${p.name} (${p.points})`).join(' · ')}</p>
+      `;
+    }
+
+    function renderState(state) {
+      const players = Array.from(state.players.values ? state.players.values() : state.players);
+      const board = Array.from(state.board.values ? state.board.values() : state.board);
+      const logs = Array.from(state.logs.values ? state.logs.values() : state.logs);
+      const me = players.find(p => p.sessionId === mySessionId);
+      phaseBadge.textContent = state.phase;
+      timerBadge.textContent = Math.max(0, state.remainingSeconds) + 's';
+      renderBoard(board, players);
+      renderPlayers(players, state);
+      renderShop(me);
+      renderLog(logs);
+      renderWinner(state, players);
+      const isHost = state.hostSessionId === mySessionId;
+      const isMyTurn = state.currentTurn === mySessionId;
+      startBtn.disabled = !(isHost && state.phase === 'lobby' && players.length >= 2);
+      rollBtn.disabled = !(isMyTurn && state.phase === 'playing' && !hasRolled);
+      endTurnBtn.disabled = !(isMyTurn && state.phase === 'playing' && hasRolled);
+      if (state.lastRolledBy !== mySessionId) hasRolled = false;
+      if (state.lastRolledBy === mySessionId) hasRolled = true;
+    }
+  </script>
+</body>
+</html>
